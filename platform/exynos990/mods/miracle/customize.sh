@@ -10,5 +10,4 @@ for MCA_LIB in libmediacontextanalyzer.so libcontextanalyzer_jni.media.samsung.s
 done
 unset MCA_LIB
 LOG_STEP_OUT
-source "$SRC_DIR/platform/$TARGET_PLATFORM/mods/miracle/fancam/apply.sh" || return 1
 source "$SRC_DIR/platform/$TARGET_PLATFORM/mods/miracle/photo_editor.sh" || return 1
