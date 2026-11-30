@@ -13,5 +13,19 @@ if [[ "$TARGET_CODENAME" =~ ^(dm1q|dm2q|dm3q|b5q|q5q|x1q|x1s|y2q|y2s|z3q|z3s|c1q
         "$MODPATH/patches/0001-Add-native-Dynamic-Island-renderer.patch" || return 1
     APPLY_PATCH "system_ext" "priv-app/SystemUI/SystemUI.apk" \
         "$MODPATH/patches/0002-Connect-native-Dynamic-Island-to-SystemUI.patch" || return 1
+
+    # Prevent classes3.dex 65536 reference overflow on S26+ SystemUI after injecting Dynamic Island
+    SYSTEMUI_APK_DIR="$APKTOOL_DIR/system_ext/priv-app/SystemUI/SystemUI.apk"
+    if [ -d "$SYSTEMUI_APK_DIR/smali_classes3/com/android/systemui/statusbar/policy" ]; then
+        NEXT_DEX=4
+        while [ -d "$SYSTEMUI_APK_DIR/smali_classes${NEXT_DEX}" ]; do
+            NEXT_DEX=$((NEXT_DEX + 1))
+        done
+        mkdir -p "$SYSTEMUI_APK_DIR/smali_classes${NEXT_DEX}/com/android/systemui/statusbar"
+        mv "$SYSTEMUI_APK_DIR/smali_classes3/com/android/systemui/statusbar/policy" \
+           "$SYSTEMUI_APK_DIR/smali_classes${NEXT_DEX}/com/android/systemui/statusbar/"
+    fi
+    unset SYSTEMUI_APK_DIR NEXT_DEX
+
     SET_PROP "system" "ro.unica.dynamic_island" "true"
 fi
