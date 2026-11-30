@@ -1,6 +1,9 @@
 name: Build
 
 on:
+  push:
+    branches:
+      - 'seventeen'
   workflow_dispatch:
     inputs:
       build_type:
@@ -12,7 +15,7 @@ on:
           - release
         default: debug
     branches:
-      - 'sixteen'
+      - 'seventeen'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,12 +32,13 @@ jobs:
 
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           submodules: 'recursive'
 
       - name: Fix apktool maven-publish plugin version
         run: |
+          git submodule update --init --recursive external/apktool
           if [ -f external/apktool/build.gradle.kts ]; then
             sed -i 's/0\.37\.0/0.36.0/g' external/apktool/build.gradle.kts
           fi
