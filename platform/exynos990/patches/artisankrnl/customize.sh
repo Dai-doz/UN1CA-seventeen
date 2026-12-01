@@ -1,5 +1,5 @@
 # [
-EXTREMEKRNL_REPO="https://github.com/Android-Artisan/android_kernel_samsung_exynos990"
+EXTREMEKRNL_REPO="https://github.com/lucaszthelarper/android_kernel_samsung_exynos990"
 EXTREMEKRNL_BRANCH="bpf111"
 
 KERNEL_MODEL="$TARGET_CODENAME"
