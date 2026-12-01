@@ -167,12 +167,16 @@ DEVICE_IMAGE_MANAGER="$(find "$SECSETTINGS_APK" -type f \
     -path '*/com/samsung/android/settings/deviceinfo/aboutphone/DeviceImageManager$1.smali' \
     -printf '%P\n' -quit)"
 if [ "$DEVICE_IMAGE_MANAGER" ]; then
-    SMALI_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
-        "$DEVICE_IMAGE_MANAGER" "replace" \
-        'requestPki' \
-        '    const-string/jumbo v0, "ril.product_code"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0' \
-        '    const-string/jumbo v0, "persist.sys.unica.device_image"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0\n\n    invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z\n\n    move-result v2\n\n    if-eqz v2, :cond_unica_dev_img\n\n    const-string/jumbo v0, "ril.product_code"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0\n\n    :cond_unica_dev_img' \
-        > /dev/null
+    DEVICE_IMAGE_METHOD="$(grep -m 1 -o 'requestPki([^)]*)[^[:space:]]*' "$SECSETTINGS_APK/$DEVICE_IMAGE_MANAGER")"
+    if [ "$DEVICE_IMAGE_METHOD" ]; then
+        SMALI_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
+            "$DEVICE_IMAGE_MANAGER" "replace" \
+            "$DEVICE_IMAGE_METHOD" \
+            '    const-string/jumbo v0, "ril.product_code"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0' \
+            '    const-string/jumbo v0, "persist.sys.unica.device_image"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0\n\n    invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z\n\n    move-result v2\n\n    if-eqz v2, :cond_unica_dev_img\n\n    const-string/jumbo v0, "ril.product_code"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0\n\n    :cond_unica_dev_img' \
+            > /dev/null
+    fi
+    unset DEVICE_IMAGE_METHOD
 fi
 unset DEVICE_IMAGE_MANAGER
 
