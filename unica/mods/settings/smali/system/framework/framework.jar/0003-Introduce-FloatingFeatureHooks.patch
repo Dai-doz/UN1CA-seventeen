@@ -233,7 +233,7 @@ index 0000000..c8afba5
 +
 +    move-result v3
 +
-+    const/4 v4, 0x0
++    const/4 v4, 0x1
 +
 +    if-nez v3, :cond_0
 +
