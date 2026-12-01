@@ -59,17 +59,6 @@ SMALI_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
     'move-result p0' \
     'const/4 p0, 0x1'
 
-# Show real device model number
-MODEL_NAME_GETTER="$(find "$SECSETTINGS_APK" -type f \
-    -path '*/com/samsung/android/settings/deviceinfo/aboutphone/ModelNameGetter.smali' \
-    -printf '%P\n' -quit)"
-[ "$MODEL_NAME_GETTER" ] || ABORT "ModelNameGetter.smali not found"
-SMALI_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
-    "$MODEL_NAME_GETTER" "replace" \
-    'getModelName()Ljava/lang/String;' \
-    'ro.product.model' \
-    'ro.boot.em.model'
-
 LOG_STEP_IN "- Adding UN1CA Settings"
 
 # Dynamically patch SecSettings
@@ -172,6 +161,20 @@ fi
 if [[ "$(GET_PROP "ro.hwui.use_vulkan")" != "true" ]]; then
     SET_PROP "system" "persist.sys.unica.vulkan" "false"
 fi
+
+# Make device image product code configurable (locate DeviceImageManager$1 across any dex)
+DEVICE_IMAGE_MANAGER="$(find "$SECSETTINGS_APK" -type f \
+    -path '*/com/samsung/android/settings/deviceinfo/aboutphone/DeviceImageManager$1.smali' \
+    -printf '%P\n' -quit)"
+if [ "$DEVICE_IMAGE_MANAGER" ]; then
+    SMALI_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
+        "$DEVICE_IMAGE_MANAGER" "replace" \
+        'requestPki' \
+        '    const-string/jumbo v0, "ril.product_code"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0' \
+        '    const-string/jumbo v0, "persist.sys.unica.device_image"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0\n\n    invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z\n\n    move-result v2\n\n    if-eqz v2, :cond_unica_dev_img\n\n    const-string/jumbo v0, "ril.product_code"\n\n    invoke-static {v0}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0\n\n    :cond_unica_dev_img' \
+        > /dev/null
+fi
+unset DEVICE_IMAGE_MANAGER
 
 unset PATCH_INST CONTENT SECSETTINGS_APK SOFTWARE_UPDATE_UTILS SOFTWARE_UPDATE_CONTROLLER
 unset ONEUI_VERSION_CONTROLLER MODEL_NAME_GETTER SEARCH_INDEXABLE_RESOURCES SEARCH_FEATURE_PROVIDER
