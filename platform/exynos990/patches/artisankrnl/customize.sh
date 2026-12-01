@@ -14,7 +14,7 @@ GET_FILE_SHA256()
 GET_KERNEL_PATCHSET_DIGEST()
 {
     local PATCH
-    local PATCHES=("$MODPATH/kernelsu-sepolicy-fix.patch" "$KERNEL_PATCH_DIR"/*.patch)
+    local PATCHES=("$KERNEL_PATCH_DIR"/*.patch)
 
     for PATCH in "${PATCHES[@]}"; do
         [ -e "$PATCH" ] || continue
@@ -154,14 +154,15 @@ APPLY_PATCH_ONCE()
 
 APPLY_KERNEL_PATCHES()
 {
-    APPLY_PATCH_ONCE "$KERNEL_TMP_DIR/KernelSU-Next" "$MODPATH/kernelsu-sepolicy-fix.patch" \
-        "kernelsu-sepolicy-fix.patch" "true"
-
     if [[ -d "$KERNEL_PATCH_DIR" ]]; then
         local KPATCH
         for KPATCH in "$KERNEL_PATCH_DIR"/*.patch; do
             [[ -f "$KPATCH" ]] || continue
-            APPLY_PATCH_ONCE "$KERNEL_TMP_DIR" "$KPATCH" "$(basename "$KPATCH")" "false"
+            if [[ "$(basename "$KPATCH")" == *"kernelsu-sepolicy-fix"* ]]; then
+                APPLY_PATCH_ONCE "$KERNEL_TMP_DIR/KernelSU-Next" "$KPATCH" "$(basename "$KPATCH")" "true"
+            else
+                APPLY_PATCH_ONCE "$KERNEL_TMP_DIR" "$KPATCH" "$(basename "$KPATCH")" "false"
+            fi
         done
     fi
 }
@@ -241,7 +242,7 @@ REPLACE_KERNEL_BINARIES()
     if [[ ! -d "$KERNEL_TMP_DIR" ]]; then
         LOG "- Kernel directory missing. Cloning into $KERNEL_TMP_DIR..."
         mkdir -p -- "$OUT_DIR"
-        EVAL "git clone --branch \"$ARTISANKRNL_BRANCH\" --single-branch --recurse-submodules \"$ARTISANKRNL_REPO\" \"$KERNEL_TMP_DIR\"" || ABORT "Clone failed"
+        EVAL "git clone --branch \"$EXTREMEKRNL_BRANCH\" --single-branch --recurse-submodules \"$EXTREMEKRNL_REPO\" \"$KERNEL_TMP_DIR\"" || ABORT "Clone failed"
     fi
 
     if [[ -d "$KERNEL_TMP_DIR/.git" ]]; then
