@@ -8,15 +8,16 @@ UWB_INIT="system/etc/init/init.system.uwb.rc"
 UWB_JAR="system/framework/semuwb-service.jar"
 UWB_CALLBACK='smali/com/samsung/android/server/uwb/UwbVendorExtensionWrapper$1.smali'
 VENDOR_POLICY="etc/selinux/vendor_sepolicy.cil"
+VENDOR_SEPOLICY_VERS_FILE="etc/selinux/plat_sepolicy_vers.txt"
 
 if [ ! -f "$WORK_DIR/vendor/etc/permissions/android.hardware.uwb.xml" ]; then
     LOG "- UWB hardware declaration is not present; skipping c2s UWB compatibility"
-    unset UWB_INIT UWB_JAR UWB_CALLBACK VENDOR_POLICY
+    unset UWB_INIT UWB_JAR UWB_CALLBACK VENDOR_POLICY VENDOR_SEPOLICY_VERS_FILE
     return 0
 fi
 
 # Samsung's Android 17 framework stores its database and SCPM data in /data/uwb.
-# The Android 13 c2s vendor labels that directory as uwb_data_file,
+# The Android 11 c2s vendor labels that directory as uwb_data_file,
 # but only granted access to the old platform_app implementation. The current
 # implementation runs inside system_server, so grant the same data access to
 # the versioned system_server domain exposed to this vendor policy.
@@ -25,24 +26,35 @@ if [ ! -f "$WORK_DIR/vendor/$VENDOR_POLICY" ]; then
     return 1
 fi
 
-if ! grep -q -F '(type uwb_data_file)' "$WORK_DIR/vendor/$VENDOR_POLICY" || \
-        ! grep -q -F '(typeattributeset system_server_33_0 (system_server))' \
-            "$WORK_DIR/system/system/etc/selinux/mapping/33.0.cil"; then
+VENDOR_SEPOLICY_VERS="30.0"
+if [ -f "$WORK_DIR/vendor/$VENDOR_SEPOLICY_VERS_FILE" ]; then
+    VENDOR_SEPOLICY_VERS="$(tr -d '[:space:]' < "$WORK_DIR/vendor/$VENDOR_SEPOLICY_VERS_FILE")"
+fi
+SYSTEM_SERVER_DOMAIN="system_server_${VENDOR_SEPOLICY_VERS//./_}"
+
+if ! grep -q -F '(type uwb_data_file)' "$WORK_DIR/vendor/$VENDOR_POLICY"; then
     LOGE "Required c2s UWB SELinux types are not available"
     return 1
 fi
 
-LOG "- Granting system_server access to the legacy c2s UWB data domain"
-if ! grep -q -F '(allow system_server_33_0 uwb_data_file (dir ' \
+if [ -f "$WORK_DIR/system/system/etc/selinux/mapping/${VENDOR_SEPOLICY_VERS}.cil" ] && \
+        ! grep -q -F "(typeattributeset ${SYSTEM_SERVER_DOMAIN} (system_server))" \
+            "$WORK_DIR/system/system/etc/selinux/mapping/${VENDOR_SEPOLICY_VERS}.cil"; then
+    LOGE "Required c2s UWB SELinux mapping (${SYSTEM_SERVER_DOMAIN}) is not available"
+    return 1
+fi
+
+LOG "- Granting ${SYSTEM_SERVER_DOMAIN} access to the legacy c2s UWB data domain"
+if ! grep -q -F "(allow ${SYSTEM_SERVER_DOMAIN} uwb_data_file (dir " \
         "$WORK_DIR/vendor/$VENDOR_POLICY"; then
     printf '%s\n' \
-        '(allow system_server_33_0 uwb_data_file (dir (ioctl read write create getattr setattr lock rename open watch watch_reads add_name remove_name reparent search rmdir)))' \
+        "(allow ${SYSTEM_SERVER_DOMAIN} uwb_data_file (dir (ioctl read write create getattr setattr lock rename open watch watch_reads add_name remove_name reparent search rmdir)))" \
         >> "$WORK_DIR/vendor/$VENDOR_POLICY"
 fi
-if ! grep -q -F '(allow system_server_33_0 uwb_data_file (file ' \
+if ! grep -q -F "(allow ${SYSTEM_SERVER_DOMAIN} uwb_data_file (file " \
         "$WORK_DIR/vendor/$VENDOR_POLICY"; then
     printf '%s\n' \
-        '(allow system_server_33_0 uwb_data_file (file (ioctl read write create getattr setattr lock append map unlink rename open watch watch_reads)))' \
+        "(allow ${SYSTEM_SERVER_DOMAIN} uwb_data_file (file (ioctl read write create getattr setattr lock append map unlink rename open watch watch_reads)))" \
         >> "$WORK_DIR/vendor/$VENDOR_POLICY"
 fi
 
@@ -145,4 +157,4 @@ else
     mv -f "$UWB_CALLBACK_PATH.tmp" "$UWB_CALLBACK_PATH"
 fi
 
-unset UWB_INIT UWB_JAR UWB_CALLBACK VENDOR_POLICY UWB_CALLBACK_PATH
+unset UWB_INIT UWB_JAR UWB_CALLBACK VENDOR_POLICY VENDOR_SEPOLICY_VERS_FILE VENDOR_SEPOLICY_VERS SYSTEM_SERVER_DOMAIN UWB_CALLBACK_PATH
