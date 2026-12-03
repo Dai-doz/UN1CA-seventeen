@@ -114,7 +114,7 @@
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     :cond_no_codename
-    const-string v0, "ro.unica.commit"
+    const-string v0, ""
 
     const-string v2, ""
 
