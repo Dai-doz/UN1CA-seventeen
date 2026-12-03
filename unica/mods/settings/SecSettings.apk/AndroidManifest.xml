@@ -46,4 +46,5 @@
             </intent-filter>
             <meta-data android:name="com.android.settings.FRAGMENT_CLASS" android:value="io.mesalabs.unica.settings.ui.UISettingsFragment"/>
             <meta-data android:name="com.android.settings.HIGHLIGHT_MENU_KEY" android:value="@string/menu_key_unica_top_settings"/>
-        </activity>
+        </activity>        <activity android:name="dev.android.dynamicisland.settings.SettingsActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode" android:theme="@android:style/Theme.DeviceDefault.DayNight"/>
+        <activity android:name="dev.android.dynamicisland.settings.SettingsActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode" android:theme="@android:style/Theme.DeviceDefault.DayNight"/>

@@ -156359,9 +156359,3 @@ new file mode 100644
 +    return-void
 +.end method
 
-diff --git a/AndroidManifest.xml b/AndroidManifest.xml
---- a/AndroidManifest.xml
-+++ b/AndroidManifest.xml
-@@ -6697,1 +6697,2 @@
-+        <activity android:name="dev.android.dynamicisland.settings.SettingsActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode" android:theme="@android:style/Theme.DeviceDefault.DayNight"/>
-     </application>
