@@ -18,7 +18,7 @@ for blob in $BLOBS_LIST
 do
     ADD_TO_WORK_DIR "p3sxxx" "vendor" "$blob"
 done
-ADD_TO_WORK_DIR "e2sxxx" "vendor" "lib64/libchrome.so"
+ADD_TO_WORK_DIR "e2sxxx" "vendor" "lib64/libchrome.so" 0 0 644 "u:object_r:vendor_file:s0"
 
 SET_PROP "vendor" "ro.vendor.uwb.feature.chipname" "sr100"
 LOG_STEP_OUT
