@@ -8,6 +8,7 @@ _IMPORT_LEGACY_NXP_JNI()
     local NFC_INTERFACE_LIB
     local NFC_INTERFACE_PATTERN
     local NFC_INTERFACE_SOURCE
+    local NFC_EXTN_LIB
     local JNI_PATH="system/$ABI_DIR/libnfc_${NXP_VARIANT}_jni.so"
     local CORE_PATH="system/$ABI_DIR/libnfc-${NXP_VARIANT}.so"
     local GENERIC_PATH="system/$ABI_DIR/libnfc_nci_jni.so"
@@ -78,12 +79,29 @@ _IMPORT_LEGACY_NXP_JNI()
         sed -i "s/\<TransceiveLedCover\>/transceiveLedCover/g" "$WORK_DIR/system/$JNI_PATH"
     fi
 
-    # API 36 uses a vendor-neutral JNI that can talk to both AIDL and legacy
-    # HIDL NFC HALs. Prefer the native API 36 implementation for arm64 while
-    # retaining the target's own NXP HAL, firmware and configuration.
-    if [ "$ABI_DIR" = "lib64" ] && [ -f "$MODERN_JNI" ]; then
-        ADD_TO_WORK_DIR "pa3qzcx" "system" "$GENERIC_PATH" \
-            0 0 644 "u:object_r:system_lib_file:s0"
+    # API 36+ uses a vendor-neutral JNI that can talk to both AIDL and legacy
+    # HIDL NFC HALs. On Android 17 (SDK 37+), retain the source firmware's
+    # matching API 37 libnfc_nci_jni.so so NfcNciApex JNI signatures match;
+    # on API 36, use the pa3qzcx prebuilt.
+    if [ "$ABI_DIR" = "lib64" ]; then
+        if [ "$SOURCE_PLATFORM_SDK_VERSION" -ge 37 ] && \
+                [ -f "$FW_DIR/$SOURCE_FIRMWARE_PATH/system/$GENERIC_PATH" ]; then
+            ADD_TO_WORK_DIR "$SOURCE_FIRMWARE" "system" "$GENERIC_PATH" \
+                0 0 644 "u:object_r:system_lib_file:s0"
+            for NFC_EXTN_LIB in "libnfc_prop_extn.so" "libnfc_vendor_extn.so"; do
+                if [ -f "$FW_DIR/$SOURCE_FIRMWARE_PATH/system/system/lib64/$NFC_EXTN_LIB" ]; then
+                    ADD_TO_WORK_DIR "$SOURCE_FIRMWARE" "system" "system/lib64/$NFC_EXTN_LIB" \
+                        0 0 644 "u:object_r:system_lib_file:s0"
+                fi
+            done
+        elif [ -f "$MODERN_JNI" ]; then
+            ADD_TO_WORK_DIR "pa3qzcx" "system" "$GENERIC_PATH" \
+                0 0 644 "u:object_r:system_lib_file:s0"
+        else
+            cp -f "$WORK_DIR/system/$JNI_PATH" "$WORK_DIR/system/$GENERIC_PATH"
+            SET_METADATA "system" "$GENERIC_PATH" \
+                0 0 644 "u:object_r:system_lib_file:s0"
+        fi
     else
         # Fallback for 32-bit targets or trees without the modern prebuilt.
         cp -f "$WORK_DIR/system/$JNI_PATH" "$WORK_DIR/system/$GENERIC_PATH"
