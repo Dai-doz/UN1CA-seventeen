@@ -16,3 +16,8 @@ security/unica_platform.pk8
 # Generated build trees
 .build/
 __pycache__/
+
+# Workflow-generated signing keys and tools
+security/unica_platform.pk8
+security/unica_platform.x509.pem
+mkbootimg.py
