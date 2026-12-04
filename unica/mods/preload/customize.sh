@@ -16,7 +16,12 @@ if [ -d "$KERNELSU_DIR" ]; then
         ABORT "Cannot derive a KernelSU-Next release from the kernel tag \"$KERNELSU_TAG\""
     fi
 
-    KERNELSU_ASSET="$(curl -fsSL "https://api.github.com/repos/KernelSU-Next/KernelSU-Next/releases/tags/$KERNELSU_RELEASE" | \
+    CURL_AUTH=()
+    if [ -n "${PAT:-}" ]; then
+        CURL_AUTH=(-H "Authorization: Bearer $PAT")
+    fi
+
+    KERNELSU_ASSET="$(curl -fsSL "${CURL_AUTH[@]}" "https://api.github.com/repos/KernelSU-Next/KernelSU-Next/releases/tags/$KERNELSU_RELEASE" | \
         python3 -I -c '
 import json, re, sys
 for a in json.load(sys.stdin).get("assets", []):
@@ -24,6 +29,8 @@ for a in json.load(sys.stdin).get("assets", []):
         print(a["browser_download_url"], (a.get("digest") or "").removeprefix("sha256:"))
         break
 ')"
+    unset CURL_AUTH
+
     KERNELSU_URL="$(cut -d " " -f 1 <<< "$KERNELSU_ASSET")"
     KERNELSU_SHA256="$(cut -d " " -f 2 -s <<< "$KERNELSU_ASSET")"
     if [ ! "$KERNELSU_URL" ] || [ ! "$KERNELSU_SHA256" ]; then
