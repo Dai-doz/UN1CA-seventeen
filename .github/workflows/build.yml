@@ -107,6 +107,8 @@ jobs:
           ./scripts/extract_fw.sh
       
       - name: Build ROM
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
         run: |
           source ./buildenv.sh ${{ matrix.target }}
           ./scripts/make_rom.sh
