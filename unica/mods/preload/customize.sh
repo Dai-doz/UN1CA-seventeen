@@ -14,7 +14,8 @@ if [ -d "$KERNELSU_DIR" ]; then
         ABORT "Cannot derive a KernelSU-Next release from the kernel tag \"$KERNELSU_TAG\""
     fi
 
-    KERNELSU_REL_PATH="$(curl -fsSL "https://github.com{KERNELSU_RELEASE}" | \
+    KERNELSU_ASSETS_URL="https://github.com{KERNELSU_RELEASE}"
+    KERNELSU_REL_PATH="$(curl -fsSL "$KERNELSU_ASSETS_URL" | \
         grep -oE "/KernelSU-Next/KernelSU-Next/releases/download/${KERNELSU_RELEASE}/KernelSU_Next_v[0-9.]+_[0-9]+-release\.apk" | head -n 1)"
     if [ ! "$KERNELSU_REL_PATH" ]; then
         ABORT "No KernelSU-Next $KERNELSU_RELEASE release APK was found"
@@ -28,7 +29,7 @@ else
     LOG "- No KernelSU-Next kernel tree for $TARGET_PLATFORM; skipping the manager app"
     rm -rf "$WORK_DIR/system/system/preload/KernelSU-Next"
 fi
-unset KERNELSU_DIR KERNELSU_TAG KERNELSU_RELEASE KERNELSU_REL_PATH KERNELSU_URL
+unset KERNELSU_DIR KERNELSU_TAG KERNELSU_RELEASE KERNELSU_ASSETS_URL KERNELSU_REL_PATH KERNELSU_URL
 
 while IFS= read -r i; do
     i="${i//$WORK_DIR\/system\//}"
