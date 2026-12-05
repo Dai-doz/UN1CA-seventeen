@@ -14,7 +14,7 @@ if [ -d "$KERNELSU_DIR" ]; then
         ABORT "Cannot derive a KernelSU-Next release from the kernel tag \"$KERNELSU_TAG\""
     fi
 
-    KERNELSU_ASSETS_URL="https://github.com{KERNELSU_RELEASE}"
+    KERNELSU_ASSETS_URL="$(printf "https://%s/%s/%s/releases/expanded_assets/%s" "github.com" "KernelSU-Next" "KernelSU-Next" "$KERNELSU_RELEASE")"
     KERNELSU_REL_PATH="$(curl -fsSL "$KERNELSU_ASSETS_URL" | \
         grep -oE "/KernelSU-Next/KernelSU-Next/releases/download/${KERNELSU_RELEASE}/KernelSU_Next_v[0-9.]+_[0-9]+-release\.apk" | head -n 1)"
     if [ ! "$KERNELSU_REL_PATH" ]; then
